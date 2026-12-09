@@ -7,3 +7,4 @@ out/
 next-env.d.ts
 sources/
 *.pdf
+/HIMA-TI.glb

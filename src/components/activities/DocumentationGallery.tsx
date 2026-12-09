@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { EditorialPlaceholder } from "@/components/ui/EditorialPlaceholder";
-import { MOMENT_SLOTS, MomentSlot } from "@/data/activities";
+import type { CmsMoment } from "@/lib/cms-types";
 
 const PROPORTIONS = [
   "w-[320px] sm:w-[500px] aspect-[16/10]",
@@ -13,7 +13,7 @@ const PROPORTIONS = [
   "w-[270px] sm:w-[360px] aspect-[4/5]",
 ];
 
-export function DocumentationGallery() {
+export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
   const railRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const movedRef = useRef(false);
@@ -22,23 +22,23 @@ export function DocumentationGallery() {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   useEffect(() => {
-    if (lightboxIdx === null) return;
+    if (lightboxIdx === null || moments.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setLightboxIdx(null);
       if (e.key === "ArrowRight")
         setLightboxIdx((i) =>
-          i === null ? null : (i + 1) % MOMENT_SLOTS.length
+          i === null ? null : (i + 1) % moments.length
         );
       if (e.key === "ArrowLeft")
         setLightboxIdx((i) =>
           i === null
             ? null
-            : (i - 1 + MOMENT_SLOTS.length) % MOMENT_SLOTS.length
+            : (i - 1 + moments.length) % moments.length
         );
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxIdx]);
+  }, [lightboxIdx, moments.length]);
 
   const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const rail = railRef.current;
@@ -65,8 +65,10 @@ export function DocumentationGallery() {
     setLightboxIdx(idx);
   };
 
-  const activeSlot: MomentSlot | null =
-    lightboxIdx !== null ? MOMENT_SLOTS[lightboxIdx] : null;
+  const activeSlot: CmsMoment | null =
+    lightboxIdx !== null ? moments[lightboxIdx] ?? null : null;
+
+  if (moments.length === 0) return null;
 
   return (
     <section className="bg-[#F2F0EB] py-10 text-[#101010] md:py-40">
@@ -94,7 +96,7 @@ export function DocumentationGallery() {
         }`}
         style={{ scrollbarWidth: "none" }}
       >
-        {MOMENT_SLOTS.map((slot, idx) => (
+        {moments.map((slot, idx) => (
           <figure key={slot.id} className="group shrink-0 space-y-4">
             <button
               type="button"
@@ -102,12 +104,20 @@ export function DocumentationGallery() {
               className="block overflow-hidden text-left focus-visible:outline-none"
               aria-label={`Buka pratinjau ${slot.title}`}
             >
-              <EditorialPlaceholder
-                tone="light"
-                label={slot.title}
-                sublabel="Slot foto dokumentasi resmi HIMA-TI"
-                className={`${PROPORTIONS[idx % PROPORTIONS.length]} transition-transform duration-700 ease-out group-hover:scale-[1.03]`}
-              />
+              {slot.photo?.url ? (
+                <img
+                  src={slot.photo.url}
+                  alt={slot.title}
+                  className={`${PROPORTIONS[idx % PROPORTIONS.length]} object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]`}
+                />
+              ) : (
+                <EditorialPlaceholder
+                  tone="light"
+                  label={slot.title}
+                  sublabel="Slot foto dokumentasi resmi HIMA-TI"
+                  className={`${PROPORTIONS[idx % PROPORTIONS.length]} transition-transform duration-700 ease-out group-hover:scale-[1.03]`}
+                />
+              )}
             </button>
             <figcaption className="max-w-xs space-y-1">
               <p className="text-xs font-medium text-[#D47312]">
@@ -116,9 +126,11 @@ export function DocumentationGallery() {
               <p className="font-display text-base font-medium text-[#101010]">
                 {slot.title}
               </p>
-              <p className="text-xs leading-relaxed text-[#6B675F]">
-                {slot.caption}
-              </p>
+              {slot.caption && (
+                <p className="text-xs leading-relaxed text-[#6B675F]">
+                  {slot.caption}
+                </p>
+              )}
             </figcaption>
           </figure>
         ))}
@@ -139,7 +151,7 @@ export function DocumentationGallery() {
           >
             <div className="flex items-center justify-between text-xs text-[#929292]">
               <span>
-                0{lightboxIdx + 1} / 0{MOMENT_SLOTS.length} &mdash;{" "}
+                0{lightboxIdx + 1} / 0{moments.length} &mdash;{" "}
                 {activeSlot.category}
               </span>
               <button
@@ -153,27 +165,36 @@ export function DocumentationGallery() {
               </button>
             </div>
 
-            <EditorialPlaceholder
-              tone="dark"
-              label={activeSlot.title}
-              sublabel="Dokumentasi resmi periode 2026/2027 akan ditampilkan di sini"
-              className="aspect-[16/10] w-full"
-            />
+            {activeSlot.photo?.url ? (
+              <img
+                src={activeSlot.photo.url}
+                alt={activeSlot.title}
+                className="max-h-[65vh] w-full rounded-lg object-contain bg-black/40"
+              />
+            ) : (
+              <EditorialPlaceholder
+                tone="dark"
+                label={activeSlot.title}
+                sublabel="Dokumentasi resmi periode 2026/2027 akan ditampilkan di sini"
+                className="aspect-[16/10] w-full"
+              />
+            )}
 
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div className="space-y-1">
                 <h3 className="font-display text-2xl font-medium text-[#F2F0EB]">
                   {activeSlot.title}
                 </h3>
-                <p className="text-sm text-[#929292]">{activeSlot.caption}</p>
+                {activeSlot.caption && (
+                  <p className="text-sm text-[#929292]">{activeSlot.caption}</p>
+                )}
               </div>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() =>
                     setLightboxIdx(
-                      (lightboxIdx - 1 + MOMENT_SLOTS.length) %
-                        MOMENT_SLOTS.length
+                      (lightboxIdx - 1 + moments.length) % moments.length
                     )
                   }
                   className="border border-[#F2F0EB]/20 p-2.5 text-[#F2F0EB] transition-colors hover:border-[#F28E21] hover:text-[#F28E21]"
@@ -184,7 +205,7 @@ export function DocumentationGallery() {
                 <button
                   type="button"
                   onClick={() =>
-                    setLightboxIdx((lightboxIdx + 1) % MOMENT_SLOTS.length)
+                    setLightboxIdx((lightboxIdx + 1) % moments.length)
                   }
                   className="border border-[#F2F0EB]/20 p-2.5 text-[#F2F0EB] transition-colors hover:border-[#F28E21] hover:text-[#F28E21]"
                   aria-label="Berikutnya"

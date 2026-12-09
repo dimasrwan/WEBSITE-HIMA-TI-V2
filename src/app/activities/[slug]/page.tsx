@@ -3,11 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { EditorialPlaceholder } from "@/components/ui/EditorialPlaceholder";
-import { ACTIVITIES } from "@/data/activities";
+import { getPublishedActivityBySlug } from "@/lib/cms-db";
 
-export function generateStaticParams() {
-  return ACTIVITIES.map((a) => ({ slug: a.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -15,7 +13,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const activity = ACTIVITIES.find((a) => a.slug === slug);
+  const activity = await getPublishedActivityBySlug(slug);
   if (!activity) return { title: "Kegiatan Tidak Ditemukan" };
   return {
     title: activity.title,
@@ -29,14 +27,14 @@ export default async function ActivityDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const activity = ACTIVITIES.find((a) => a.slug === slug);
+  const activity = await getPublishedActivityBySlug(slug);
 
   if (!activity) {
     notFound();
   }
 
   return (
-    <article className="bg-[#101010] pt-36 pb-28">
+    <article className="bg-[#101010] pt-32 pb-24 md:pt-36 md:pb-28">
       <div className="editorial-container max-w-5xl">
         <Link
           href="/activities"
@@ -50,28 +48,66 @@ export default async function ActivityDetailPage({
           <div className="flex flex-wrap items-center gap-4 text-xs uppercase tracking-[0.2em]">
             <span className="text-[#F28E21]">{activity.category}</span>
             <span className="text-[#F2F0EB]/25">&bull;</span>
-            <span className="text-[#929292]">{activity.scheduleLabel}</span>
-            <span className="text-[#F2F0EB]/25">&bull;</span>
-            <span className="text-[#929292]">{activity.sourceRef}</span>
+            <span className="text-[#929292]">
+              {activity.eventDate || activity.scheduleLabel}
+            </span>
+            {activity.sourceRef && (
+              <>
+                <span className="text-[#F2F0EB]/25">&bull;</span>
+                <span className="text-[#929292]">{activity.sourceRef}</span>
+              </>
+            )}
           </div>
-          <h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-[#F2F0EB] md:text-6xl">
+          <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-[#F2F0EB] md:text-6xl">
             {activity.title}
           </h1>
-          <p className="text-lg leading-relaxed text-[#929292]">
+          <p className="text-base leading-relaxed text-[#929292] md:text-lg">
             {activity.summary}
           </p>
         </div>
 
-        <EditorialPlaceholder
-          code={activity.status.toUpperCase()}
-          label={activity.title}
-          sublabel="Ruang dokumentasi foto resmi HIMA-TI FST UIN Ar-Raniry"
-          className="mb-12 aspect-[16/9] w-full"
-        />
+        {activity.thumbnail?.url ? (
+          <div className="mb-12 overflow-hidden rounded-xl border border-[#F2F0EB]/10">
+            <img
+              src={activity.thumbnail.url}
+              alt={activity.title}
+              className="aspect-[16/9] w-full object-cover"
+            />
+          </div>
+        ) : (
+          <EditorialPlaceholder
+            code="AGENDA RESMI"
+            label={activity.title}
+            sublabel="Ruang dokumentasi foto resmi HIMA-TI FST UIN Ar-Raniry"
+            className="mb-12 aspect-[16/9] w-full"
+          />
+        )}
 
-        <div className="space-y-6 border-t border-[#F2F0EB]/12 pt-10 text-base leading-relaxed text-[#F2F0EB]/85">
+        <div className="space-y-6 border-t border-[#F2F0EB]/12 pt-10 text-base leading-relaxed whitespace-pre-line text-[#F2F0EB]/85">
           <p>{activity.details}</p>
         </div>
+
+        {activity.gallery.length > 0 && (
+          <div className="mt-14 space-y-6 border-t border-[#F2F0EB]/12 pt-10">
+            <h2 className="font-display text-xl font-semibold text-[#F2F0EB] md:text-2xl">
+              Galeri Dokumentasi
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {activity.gallery.map((photo, idx) => (
+                <div
+                  key={`${photo.url}-${idx}`}
+                  className="overflow-hidden rounded-lg border border-[#F2F0EB]/10 bg-[#161616]"
+                >
+                  <img
+                    src={photo.url}
+                    alt={`${activity.title} — Foto ${idx + 1}`}
+                    className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </article>
   );

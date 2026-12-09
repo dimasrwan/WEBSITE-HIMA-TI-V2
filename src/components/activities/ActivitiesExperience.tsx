@@ -8,7 +8,7 @@ import { ArrowUpRight } from "lucide-react";
 import { EditorialPlaceholder } from "@/components/ui/EditorialPlaceholder";
 import { DocumentationGallery } from "@/components/activities/DocumentationGallery";
 import { ParallaxLayer } from "@/components/motion/ParallaxLayer";
-import { ACTIVITIES, type ActivityItem } from "@/data/activities";
+import type { CmsActivity, CmsMoment } from "@/lib/cms-types";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -23,7 +23,7 @@ const FILTERS: { key: FilterKey; label: string }[] = [
 
 const PAGE_SIZE = 6;
 
-function matchesFilter(item: ActivityItem, filter: FilterKey): boolean {
+function matchesFilter(item: CmsActivity, filter: FilterKey): boolean {
   if (filter === "all") return true;
   if (filter === "featured") return Boolean(item.featured);
   if (filter === "wajib") {
@@ -35,14 +35,20 @@ function matchesFilter(item: ActivityItem, filter: FilterKey): boolean {
   return true;
 }
 
-export function ActivitiesExperience() {
+export function ActivitiesExperience({
+  activities,
+  moments,
+}: {
+  activities: CmsActivity[];
+  moments: CmsMoment[];
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const filteredActivities = useMemo(
-    () => ACTIVITIES.filter((item) => matchesFilter(item, activeFilter)),
-    [activeFilter],
+    () => activities.filter((item) => matchesFilter(item, activeFilter)),
+    [activities, activeFilter],
   );
 
   const featuredItem = useMemo(() => {
@@ -188,11 +194,19 @@ export function ActivitiesExperience() {
                 className="group grid grid-cols-1 items-center gap-5 lg:grid-cols-12 lg:gap-10"
               >
                 <div className="overflow-hidden rounded-lg lg:col-span-6">
-                  <EditorialPlaceholder
-                    label={featuredItem.title}
-                    sublabel="Dokumentasi resmi periode 2026/2027"
-                    className="aspect-[16/9] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
-                  />
+                  {featuredItem.thumbnail?.url ? (
+                    <img
+                      src={featuredItem.thumbnail.url}
+                      alt={featuredItem.title}
+                      className="aspect-[16/9] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
+                    />
+                  ) : (
+                    <EditorialPlaceholder
+                      label={featuredItem.title}
+                      sublabel="Dokumentasi resmi periode 2026/2027"
+                      className="aspect-[16/9] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
+                    />
+                  )}
                 </div>
 
                 <div className="space-y-3 lg:col-span-6">
@@ -245,11 +259,19 @@ export function ActivitiesExperience() {
                 >
                   {/* Left: Compact Consistent Thumbnail */}
                   <div className="w-24 shrink-0 overflow-hidden rounded-md sm:w-32 md:w-44">
-                    <EditorialPlaceholder
-                      label={item.category}
-                      sublabel={item.scheduleLabel}
-                      className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-                    />
+                    {item.thumbnail?.url ? (
+                      <img
+                        src={item.thumbnail.url}
+                        alt={item.title}
+                        className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                      />
+                    ) : (
+                      <EditorialPlaceholder
+                        label={item.category}
+                        sublabel={item.scheduleLabel}
+                        className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                      />
+                    )}
                   </div>
 
                   {/* Right: Structured Agenda Metadata */}
@@ -315,7 +337,7 @@ export function ActivitiesExperience() {
       </section>
 
       {/* CHAPTER 4 — VISUAL DOCUMENTATION ARCHIVE WITH LIGHTBOX (Warm Off-White) */}
-      <DocumentationGallery />
+      <DocumentationGallery moments={moments} />
     </div>
   );
 }

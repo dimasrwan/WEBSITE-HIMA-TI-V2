@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Inter } from "next/font/google";
 import "@/styles/globals.css";
-import { SmoothScrollProvider } from "@/components/motion/SmoothScrollProvider";
-import { PageTransitionProvider } from "@/components/motion/PageTransitionProvider";
-import { Navbar } from "@/components/layout/Navbar";
+import { PublicChrome } from "@/components/layout/PublicChrome";
 import { Footer } from "@/components/layout/Footer";
 
 const spaceGrotesk = Space_Grotesk({
@@ -50,14 +48,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="bg-[#101010] text-[#F2F0EB] font-sans antialiased">
-        <div className="grain-overlay" aria-hidden="true" />
-        <SmoothScrollProvider>
-          <Navbar />
-          <PageTransitionProvider>
-            <main className="relative min-h-screen">{children}</main>
-            <Footer />
-          </PageTransitionProvider>
-        </SmoothScrollProvider>
+        <PublicChrome footer={<Footer />}>{children}</PublicChrome>
       </body>
     </html>
   );
