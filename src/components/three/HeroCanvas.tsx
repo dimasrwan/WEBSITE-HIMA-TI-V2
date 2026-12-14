@@ -1,28 +1,18 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { HeroSculpture } from "./HeroSculpture";
 
 export default function HeroCanvas() {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-
   return (
     <div className="relative h-full w-full" aria-hidden="true">
       <Canvas
-        dpr={isMobile ? [1, 1.5] : [1, 2]}
+        dpr={[1.5, 2.5]}
         camera={{ position: [0, 0, 5.4], fov: 36, near: 1, far: 16 }}
         gl={{
-          antialias: !isMobile,
+          antialias: true,
           alpha: true,
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
@@ -45,13 +35,11 @@ export default function HeroCanvas() {
           color="#F0F4FA"
         />
         {/* Controlled rim light for crisp edge definition */}
-        {!isMobile && (
-          <directionalLight
-            position={[-2, 4, -5]}
-            intensity={1.0}
-            color="#F6AB39"
-          />
-        )}
+        <directionalLight
+          position={[-2, 4, -5]}
+          intensity={1.0}
+          color="#F6AB39"
+        />
 
         <Suspense fallback={null}>
           <HeroSculpture />
