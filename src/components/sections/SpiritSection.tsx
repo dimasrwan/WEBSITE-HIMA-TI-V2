@@ -180,7 +180,7 @@ export function SpiritSection() {
       ) : (
         <div
           ref={mobileTrackRef}
-          className="relative h-[210svh] lg:hidden"
+          className="relative h-[340svh] lg:hidden"
         >
           <div className="sticky top-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden pt-24 pb-10">
             {/* Top Editorial Progress Header */}
