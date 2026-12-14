@@ -163,51 +163,112 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
       {/* Minimal Editorial Lightbox */}
       {activeSlot && lightboxIdx !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E0E0E]/92 p-6 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#090909]/95 p-4 backdrop-blur-xl sm:p-6 md:p-8"
           role="dialog"
           aria-modal="true"
           aria-label={activeSlot.title}
           onClick={() => setLightboxIdx(null)}
         >
+          {/* Top Bar */}
           <div
-            className="relative w-full max-w-4xl space-y-6"
+            className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between text-xs text-[#929292]">
-              <span>
-                {activeAlbumPhotos.length > 1
-                  ? `Foto ${albumPhotoIdx + 1} / ${activeAlbumPhotos.length} — ${activeSlot.category}`
-                  : `0${lightboxIdx + 1} / 0${moments.length} — ${activeSlot.category}`}
+            <div className="flex items-center gap-3 text-xs">
+              <span className="rounded-full border border-[#F28E21]/30 bg-[#F28E21]/12 px-3 py-1 font-medium uppercase tracking-[0.14em] text-[#F28E21]">
+                {activeSlot.category}
               </span>
-              <button
-                type="button"
-                onClick={() => setLightboxIdx(null)}
-                className="inline-flex items-center gap-1.5 text-[#F2F0EB] transition-colors hover:text-[#F28E21]"
-                aria-label="Tutup lightbox"
-              >
-                <span>Tutup</span>
-                <X size={18} />
-              </button>
+              <span className="font-display tracking-[0.12em] text-[#9A968F]">
+                {activeAlbumPhotos.length > 1
+                  ? `${String(albumPhotoIdx + 1).padStart(2, "0")} / ${String(activeAlbumPhotos.length).padStart(2, "0")}`
+                  : `${String(lightboxIdx + 1).padStart(2, "0")} / ${String(moments.length).padStart(2, "0")}`}
+              </span>
             </div>
 
-            {activeAlbumPhotos[albumPhotoIdx]?.url ? (
-              <img
-                src={activeAlbumPhotos[albumPhotoIdx].url}
-                alt={activeAlbumPhotos[albumPhotoIdx].alt || activeSlot.title}
-                className="max-h-[60vh] w-full rounded-lg bg-black/40 object-contain"
-              />
-            ) : (
-              <EditorialPlaceholder
-                tone="dark"
-                label={activeSlot.title}
-                sublabel="Dokumentasi resmi periode 2026/2027 akan ditampilkan di sini"
-                className="aspect-[16/10] w-full"
-              />
-            )}
+            <button
+              type="button"
+              onClick={() => setLightboxIdx(null)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[#F2F0EB] transition-colors hover:border-[#F28E21] hover:text-[#F28E21]"
+              aria-label="Tutup lightbox"
+            >
+              <X size={18} />
+            </button>
+          </div>
 
+          {/* Center Photo Stage with Floating Arrows */}
+          <div
+            className="relative mx-auto my-auto flex w-full max-w-6xl flex-1 items-center justify-center py-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Floating Left Arrow */}
+            <button
+              type="button"
+              onClick={() => {
+                if (activeAlbumPhotos.length > 1) {
+                  setAlbumPhotoIdx(
+                    (albumPhotoIdx - 1 + activeAlbumPhotos.length) %
+                      activeAlbumPhotos.length
+                  );
+                } else {
+                  setLightboxIdx(
+                    (lightboxIdx - 1 + moments.length) % moments.length
+                  );
+                  setAlbumPhotoIdx(0);
+                }
+              }}
+              className="absolute left-0 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/60 text-[#F2F0EB] backdrop-blur-md transition-all hover:border-[#F28E21] hover:bg-black/85 hover:text-[#F28E21] sm:left-2"
+              aria-label="Sebelumnya"
+            >
+              <ChevronLeft size={20} />
+            </button>
+
+            {/* Main Photo (cleanly fitted without dark sidebars) */}
+            <div className="flex max-h-[62vh] max-w-[calc(100%-3rem)] items-center justify-center sm:max-w-[calc(100%-7rem)]">
+              {activeAlbumPhotos[albumPhotoIdx]?.url ? (
+                <img
+                  key={activeAlbumPhotos[albumPhotoIdx].url}
+                  src={activeAlbumPhotos[albumPhotoIdx].url}
+                  alt={activeAlbumPhotos[albumPhotoIdx].alt || activeSlot.title}
+                  className="max-h-[62vh] w-auto max-w-full rounded-xl border border-white/10 object-contain shadow-[0_24px_70px_rgba(0,0,0,0.75)]"
+                />
+              ) : (
+                <EditorialPlaceholder
+                  tone="dark"
+                  label={activeSlot.title}
+                  sublabel="Dokumentasi resmi periode 2026/2027 akan ditampilkan di sini"
+                  className="aspect-[16/10] w-[720px] max-w-full rounded-xl"
+                />
+              )}
+            </div>
+
+            {/* Floating Right Arrow */}
+            <button
+              type="button"
+              onClick={() => {
+                if (activeAlbumPhotos.length > 1) {
+                  setAlbumPhotoIdx(
+                    (albumPhotoIdx + 1) % activeAlbumPhotos.length
+                  );
+                } else {
+                  setLightboxIdx((lightboxIdx + 1) % moments.length);
+                  setAlbumPhotoIdx(0);
+                }
+              }}
+              className="absolute right-0 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/60 text-[#F2F0EB] backdrop-blur-md transition-all hover:border-[#F28E21] hover:bg-black/85 hover:text-[#F28E21] sm:right-2"
+              aria-label="Berikutnya"
+            >
+              <ChevronRight size={20} />
+            </button>
+          </div>
+
+          {/* Bottom Strip: Thumbnails + Editorial Caption */}
+          <div
+            className="mx-auto w-full max-w-6xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             {activeAlbumPhotos.length > 1 && (
               <div
-                className="flex gap-2 overflow-x-auto pb-1"
+                className="flex items-center justify-start gap-2 overflow-x-auto pb-1 sm:justify-center"
                 style={{ scrollbarWidth: "none" }}
               >
                 {activeAlbumPhotos.map((p, pIdx) => (
@@ -215,10 +276,10 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
                     key={`${p.url}-${pIdx}`}
                     type="button"
                     onClick={() => setAlbumPhotoIdx(pIdx)}
-                    className={`h-14 w-20 shrink-0 overflow-hidden rounded-md border-2 transition-opacity ${
+                    className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition-all duration-200 sm:h-14 sm:w-20 ${
                       pIdx === albumPhotoIdx
-                        ? "border-[#F28E21] opacity-100"
-                        : "border-transparent opacity-50 hover:opacity-85"
+                        ? "scale-105 border-[#F28E21] opacity-100"
+                        : "border-transparent opacity-45 hover:opacity-85"
                     }`}
                   >
                     <img
@@ -231,54 +292,20 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
               </div>
             )}
 
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div className="space-y-1">
-                <h3 className="font-display text-2xl font-medium text-[#F2F0EB]">
+            <div className="flex flex-col items-start justify-between gap-1 border-t border-white/10 pt-3.5 sm:flex-row sm:items-end">
+              <div>
+                <h3 className="font-display text-lg font-semibold tracking-tight text-[#F2F0EB] sm:text-xl">
                   {activeSlot.title}
                 </h3>
                 {activeSlot.caption && (
-                  <p className="text-sm text-[#929292]">{activeSlot.caption}</p>
+                  <p className="mt-0.5 text-xs text-[#929292] sm:text-sm">
+                    {activeSlot.caption}
+                  </p>
                 )}
               </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (activeAlbumPhotos.length > 1) {
-                      setAlbumPhotoIdx(
-                        (albumPhotoIdx - 1 + activeAlbumPhotos.length) %
-                          activeAlbumPhotos.length
-                      );
-                    } else {
-                      setLightboxIdx(
-                        (lightboxIdx - 1 + moments.length) % moments.length
-                      );
-                      setAlbumPhotoIdx(0);
-                    }
-                  }}
-                  className="border border-[#F2F0EB]/20 p-2.5 text-[#F2F0EB] transition-colors hover:border-[#F28E21] hover:text-[#F28E21]"
-                  aria-label="Sebelumnya"
-                >
-                  <ChevronLeft size={18} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (activeAlbumPhotos.length > 1) {
-                      setAlbumPhotoIdx(
-                        (albumPhotoIdx + 1) % activeAlbumPhotos.length
-                      );
-                    } else {
-                      setLightboxIdx((lightboxIdx + 1) % moments.length);
-                      setAlbumPhotoIdx(0);
-                    }
-                  }}
-                  className="border border-[#F2F0EB]/20 p-2.5 text-[#F2F0EB] transition-colors hover:border-[#F28E21] hover:text-[#F28E21]"
-                  aria-label="Berikutnya"
-                >
-                  <ChevronRight size={18} />
-                </button>
-              </div>
+              <p className="hidden text-[11px] uppercase tracking-[0.16em] text-[#706C65] sm:block">
+                Gunakan tombol panah &larr; &rarr; atau klik thumbnail
+              </p>
             </div>
           </div>
         </div>
