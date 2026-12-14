@@ -80,6 +80,123 @@ export async function saveImageBuffer(
   };
 }
 
+export function extractGoogleDriveFolderId(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (host !== "drive.google.com" && host !== "docs.google.com") {
+    return null;
+  }
+
+  // /drive/folders/<FOLDER_ID> or /drive/u/0/folders/<FOLDER_ID> or /folders/<FOLDER_ID>
+  const folderMatch = parsed.pathname.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+  if (folderMatch?.[1]) return folderMatch[1];
+
+  return null;
+}
+
+export interface DriveFolderImage {
+  id: string;
+  name: string;
+  previewUrl: string;
+  fileUrl: string;
+}
+
+/**
+ * Lists image files inside a public Google Drive folder.
+ * Uses Google Drive API v3 when GOOGLE_DRIVE_API_KEY is set,
+ * otherwise parses the public embeddedfolderview HTML.
+ */
+export async function listGoogleDriveFolderImages(
+  folderUrl: string
+): Promise<{ folderId: string; files: DriveFolderImage[] }> {
+  const folderId = extractGoogleDriveFolderId(folderUrl);
+  if (!folderId) {
+    throw new Error("Link folder Google Drive tidak valid.");
+  }
+
+  const apiKey = process.env.GOOGLE_DRIVE_API_KEY?.trim();
+  if (apiKey) {
+    const q = encodeURIComponent(
+      `'${folderId}' in parents and mimeType contains 'image/' and trashed = false`
+    );
+    const apiUrl = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,mimeType)&pageSize=30&key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(apiUrl);
+    if (res.ok) {
+      const json = (await res.json()) as {
+        files?: { id: string; name: string }[];
+      };
+      const files = (json.files || []).map((f) => ({
+        id: f.id,
+        name: f.name,
+        previewUrl: `https://lh3.googleusercontent.com/d/${f.id}=w400`,
+        fileUrl: `https://drive.google.com/file/d/${f.id}/view`,
+      }));
+      if (files.length > 0) return { folderId, files };
+    }
+  }
+
+  // Fallback: public embeddedfolderview (works without API key for public folders)
+  const embedUrl = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}#grid`;
+  const res = await fetch(embedUrl, {
+    redirect: "follow",
+    headers: { "User-Agent": "HIMA-TI-CMS-MediaImporter/1.0" },
+  });
+
+  if (!res.ok) {
+    throw new Error(
+      "Folder Google Drive tidak dapat diakses. Pastikan izin berbagi folder diatur ke 'Siapa saja yang memiliki link' (Anyone with the link)."
+    );
+  }
+
+  const html = await res.text();
+  if (
+    html.includes("ServiceLogin") ||
+    html.includes("accounts.google.com")
+  ) {
+    throw new Error(
+      "Folder Google Drive bersifat privat. Ubah izin berbagi folder ke 'Siapa saja yang memiliki link' (Anyone with the link)."
+    );
+  }
+
+  const seen = new Set<string>();
+  const files: DriveFolderImage[] = [];
+
+  // Match file links in embeddedfolderview: /file/d/<ID>/view and nearby title
+  const entryRegex =
+    /href="https:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})\/view[^"]*"[^>]*>[\s\S]*?(?:flip-entry-title">([^<]+)<)?/g;
+  let match: RegExpExecArray | null;
+  while ((match = entryRegex.exec(html)) !== null) {
+    const id = match[1];
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const rawName = (match[2] || `Foto ${files.length + 1}`).trim();
+    files.push({
+      id,
+      name: rawName,
+      previewUrl: `https://lh3.googleusercontent.com/d/${id}=w400`,
+      fileUrl: `https://drive.google.com/file/d/${id}/view`,
+    });
+    if (files.length >= 30) break;
+  }
+
+  if (files.length === 0) {
+    throw new Error(
+      "Tidak ditemukan file foto yang dapat diakses di dalam folder Google Drive ini. Pastikan folder berisi foto (JPG/PNG/WebP) dan izinnya publik."
+    );
+  }
+
+  return { folderId, files };
+}
+
 /**
  * Extract Google Drive FILE_ID from common share URL formats:
  * - https://drive.google.com/file/d/FILE_ID/view?usp=sharing

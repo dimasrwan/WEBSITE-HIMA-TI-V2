@@ -24,6 +24,7 @@ interface MomentFormState {
   eventDate: string;
   category: string;
   photo: MediaItem | null;
+  photos: MediaItem[];
   sortOrder: number;
   publishStatus: PublishStatus;
 }
@@ -34,6 +35,7 @@ const EMPTY_FORM: MomentFormState = {
   eventDate: "",
   category: "Dokumentasi",
   photo: null,
+  photos: [],
   sortOrder: 1,
   publishStatus: "published",
 };
@@ -108,6 +110,7 @@ export function MomentsManager({
       eventDate: m.eventDate || "",
       category: m.category,
       photo: m.photo,
+      photos: m.photos || [],
       sortOrder: m.sortOrder,
       publishStatus: m.publishStatus,
     });
@@ -517,16 +520,43 @@ export function MomentsManager({
                 </div>
               </div>
 
-              {/* Foto Momen (Upload Manual Drag & Drop + Google Drive) */}
-              <div className="border-t border-[#2C2C2C] pt-5">
+              {/* Foto Momen (Upload Manual Drag & Drop + Google Drive File / Folder Album) */}
+              <div className="space-y-3 border-t border-[#2C2C2C] pt-5">
                 <MediaPicker
-                  label="Foto Momen"
+                  label="Foto Momen / Album Folder Google Drive"
                   folder="moments"
                   value={form.photo}
                   onChange={(media) =>
                     setForm((prev) => ({ ...prev, photo: media }))
                   }
+                  onSelectAllFolder={(items) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      photo: items[0] || prev.photo,
+                      photos: items,
+                    }))
+                  }
                 />
+                {form.photos.length > 1 && (
+                  <div className="flex items-center justify-between rounded-xl border border-[#F28E21]/30 bg-[#F28E21]/10 px-3.5 py-2.5 text-xs text-[#F5F5F5]">
+                    <span>
+                      Album aktif:{" "}
+                      <strong className="text-[#F28E21]">
+                        {form.photos.length} foto
+                      </strong>{" "}
+                      akan ditampilkan di Lightbox Arsip Momen.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({ ...prev, photos: [] }))
+                      }
+                      className="text-xs font-medium text-red-400 hover:underline"
+                    >
+                      Hapus Album
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 

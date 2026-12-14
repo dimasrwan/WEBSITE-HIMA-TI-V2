@@ -66,6 +66,16 @@ export async function PUT(
         : existing.sortOrder;
     const photo =
       body.photo === undefined ? existing.photo : parseMediaItem(body.photo);
+    const photos: MediaItem[] | undefined =
+      body.photos === undefined
+        ? existing.photos
+        : Array.isArray(body.photos)
+          ? body.photos
+              .map(parseMediaItem)
+              .filter(
+                (item: MediaItem | null): item is MediaItem => item !== null
+              )
+          : existing.photos;
 
     if (!title) {
       return NextResponse.json(
@@ -82,7 +92,8 @@ export async function PUT(
       eventDate,
       publishStatus,
       sortOrder,
-      photo,
+      photo: photo || (photos && photos[0]) || null,
+      photos,
       updatedAt: new Date().toISOString(),
     };
 

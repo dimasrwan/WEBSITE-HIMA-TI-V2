@@ -20,25 +20,46 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
   const startXRef = useRef(0);
   const scrollLeftRef = useRef(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [albumPhotoIdx, setAlbumPhotoIdx] = useState(0);
+
+  const activeSlot: CmsMoment | null =
+    lightboxIdx !== null ? moments[lightboxIdx] ?? null : null;
+
+  const activeAlbumPhotos =
+    activeSlot?.photos && activeSlot.photos.length > 0
+      ? activeSlot.photos
+      : activeSlot?.photo
+        ? [activeSlot.photo]
+        : [];
 
   useEffect(() => {
     if (lightboxIdx === null || moments.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setLightboxIdx(null);
-      if (e.key === "ArrowRight")
-        setLightboxIdx((i) =>
-          i === null ? null : (i + 1) % moments.length
-        );
-      if (e.key === "ArrowLeft")
-        setLightboxIdx((i) =>
-          i === null
-            ? null
-            : (i - 1 + moments.length) % moments.length
-        );
+      if (e.key === "ArrowRight") {
+        if (activeAlbumPhotos.length > 1) {
+          setAlbumPhotoIdx((p) => (p + 1) % activeAlbumPhotos.length);
+        } else {
+          setLightboxIdx((i) => (i === null ? null : (i + 1) % moments.length));
+          setAlbumPhotoIdx(0);
+        }
+      }
+      if (e.key === "ArrowLeft") {
+        if (activeAlbumPhotos.length > 1) {
+          setAlbumPhotoIdx(
+            (p) => (p - 1 + activeAlbumPhotos.length) % activeAlbumPhotos.length
+          );
+        } else {
+          setLightboxIdx((i) =>
+            i === null ? null : (i - 1 + moments.length) % moments.length
+          );
+          setAlbumPhotoIdx(0);
+        }
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxIdx, moments.length]);
+  }, [lightboxIdx, moments.length, activeAlbumPhotos.length]);
 
   const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const rail = railRef.current;
@@ -63,10 +84,8 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
   const openLightbox = (idx: number) => {
     if (movedRef.current) return;
     setLightboxIdx(idx);
+    setAlbumPhotoIdx(0);
   };
-
-  const activeSlot: CmsMoment | null =
-    lightboxIdx !== null ? moments[lightboxIdx] ?? null : null;
 
   if (moments.length === 0) return null;
 
@@ -101,7 +120,7 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
             <button
               type="button"
               onClick={() => openLightbox(idx)}
-              className="block overflow-hidden text-left focus-visible:outline-none"
+              className="relative block overflow-hidden text-left focus-visible:outline-none"
               aria-label={`Buka pratinjau ${slot.title}`}
             >
               {slot.photo?.url ? (
@@ -117,6 +136,11 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
                   sublabel="Slot foto dokumentasi resmi HIMA-TI"
                   className={`${PROPORTIONS[idx % PROPORTIONS.length]} transition-transform duration-700 ease-out group-hover:scale-[1.03]`}
                 />
+              )}
+              {slot.photos && slot.photos.length > 1 && (
+                <span className="absolute right-3 bottom-3 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-medium text-[#F2F0EB] backdrop-blur-sm">
+                  {slot.photos.length} foto
+                </span>
               )}
             </button>
             <figcaption className="max-w-xs space-y-1">
@@ -151,8 +175,9 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
           >
             <div className="flex items-center justify-between text-xs text-[#929292]">
               <span>
-                0{lightboxIdx + 1} / 0{moments.length} &mdash;{" "}
-                {activeSlot.category}
+                {activeAlbumPhotos.length > 1
+                  ? `Foto ${albumPhotoIdx + 1} / ${activeAlbumPhotos.length} — ${activeSlot.category}`
+                  : `0${lightboxIdx + 1} / 0${moments.length} — ${activeSlot.category}`}
               </span>
               <button
                 type="button"
@@ -165,11 +190,11 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
               </button>
             </div>
 
-            {activeSlot.photo?.url ? (
+            {activeAlbumPhotos[albumPhotoIdx]?.url ? (
               <img
-                src={activeSlot.photo.url}
-                alt={activeSlot.title}
-                className="max-h-[65vh] w-full rounded-lg object-contain bg-black/40"
+                src={activeAlbumPhotos[albumPhotoIdx].url}
+                alt={activeAlbumPhotos[albumPhotoIdx].alt || activeSlot.title}
+                className="max-h-[60vh] w-full rounded-lg bg-black/40 object-contain"
               />
             ) : (
               <EditorialPlaceholder
@@ -178,6 +203,32 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
                 sublabel="Dokumentasi resmi periode 2026/2027 akan ditampilkan di sini"
                 className="aspect-[16/10] w-full"
               />
+            )}
+
+            {activeAlbumPhotos.length > 1 && (
+              <div
+                className="flex gap-2 overflow-x-auto pb-1"
+                style={{ scrollbarWidth: "none" }}
+              >
+                {activeAlbumPhotos.map((p, pIdx) => (
+                  <button
+                    key={`${p.url}-${pIdx}`}
+                    type="button"
+                    onClick={() => setAlbumPhotoIdx(pIdx)}
+                    className={`h-14 w-20 shrink-0 overflow-hidden rounded-md border-2 transition-opacity ${
+                      pIdx === albumPhotoIdx
+                        ? "border-[#F28E21] opacity-100"
+                        : "border-transparent opacity-50 hover:opacity-85"
+                    }`}
+                  >
+                    <img
+                      src={p.url}
+                      alt={p.alt || `Foto ${pIdx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
             )}
 
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -192,11 +243,19 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() =>
-                    setLightboxIdx(
-                      (lightboxIdx - 1 + moments.length) % moments.length
-                    )
-                  }
+                  onClick={() => {
+                    if (activeAlbumPhotos.length > 1) {
+                      setAlbumPhotoIdx(
+                        (albumPhotoIdx - 1 + activeAlbumPhotos.length) %
+                          activeAlbumPhotos.length
+                      );
+                    } else {
+                      setLightboxIdx(
+                        (lightboxIdx - 1 + moments.length) % moments.length
+                      );
+                      setAlbumPhotoIdx(0);
+                    }
+                  }}
                   className="border border-[#F2F0EB]/20 p-2.5 text-[#F2F0EB] transition-colors hover:border-[#F28E21] hover:text-[#F28E21]"
                   aria-label="Sebelumnya"
                 >
@@ -204,9 +263,16 @@ export function DocumentationGallery({ moments }: { moments: CmsMoment[] }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setLightboxIdx((lightboxIdx + 1) % moments.length)
-                  }
+                  onClick={() => {
+                    if (activeAlbumPhotos.length > 1) {
+                      setAlbumPhotoIdx(
+                        (albumPhotoIdx + 1) % activeAlbumPhotos.length
+                      );
+                    } else {
+                      setLightboxIdx((lightboxIdx + 1) % moments.length);
+                      setAlbumPhotoIdx(0);
+                    }
+                  }}
                   className="border border-[#F2F0EB]/20 p-2.5 text-[#F2F0EB] transition-colors hover:border-[#F28E21] hover:text-[#F28E21]"
                   aria-label="Berikutnya"
                 >

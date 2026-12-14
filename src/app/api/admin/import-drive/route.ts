@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-auth";
-import { importImageFromGoogleDrive } from "@/lib/media-storage";
+import {
+  extractGoogleDriveFolderId,
+  importImageFromGoogleDrive,
+  listGoogleDriveFolderImages,
+} from "@/lib/media-storage";
 
 export async function POST(req: NextRequest) {
   const auth = await requireAdminApi(req);
@@ -17,8 +21,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Check if the link is a Google Drive folder first
+    if (extractGoogleDriveFolderId(url)) {
+      const { folderId, files } = await listGoogleDriveFolderImages(url);
+      return NextResponse.json({
+        ok: true,
+        type: "folder",
+        folderId,
+        files,
+      });
+    }
+
     const media = await importImageFromGoogleDrive(url);
-    return NextResponse.json({ ok: true, media });
+    return NextResponse.json({ ok: true, type: "file", media });
   } catch (err) {
     const message =
       err instanceof Error

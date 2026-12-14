@@ -9,6 +9,7 @@ interface MediaPickerProps {
   folder: "activities" | "moments" | "members";
   value: MediaItem | null;
   onChange: (media: MediaItem | null) => void;
+  onSelectAllFolder?: (items: MediaItem[]) => void;
   helperText?: string;
 }
 
@@ -20,10 +21,15 @@ export function MediaPicker({
   folder,
   value,
   onChange,
+  onSelectAllFolder,
   helperText,
 }: MediaPickerProps) {
   const [mode, setMode] = useState<"upload" | "drive">("upload");
   const [driveUrl, setDriveUrl] = useState("");
+  const [folderFiles, setFolderFiles] = useState<
+    { id: string; name: string; previewUrl: string; fileUrl: string }[]
+  >([]);
+  const [importingFileId, setImportingFileId] = useState<string | null>(null);
   const [draggingOver, setDraggingOver] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,20 +87,26 @@ export function MediaPicker({
     if (file) await uploadFile(file);
   };
 
-  const handleDriveImport = async () => {
-    if (!driveUrl.trim()) {
-      setError("Tempelkan link berbagi Google Drive terlebih dahulu.");
+  const handleDriveImport = async (overrideUrl?: string, fileId?: string) => {
+    const targetUrl = (overrideUrl ?? driveUrl).trim();
+    if (!targetUrl) {
+      setError("Tempelkan link file atau folder Google Drive terlebih dahulu.");
       return;
     }
     setError(null);
     setSuccess(null);
-    setLoading(true);
+    if (fileId) {
+      setImportingFileId(fileId);
+    } else {
+      setLoading(true);
+      setFolderFiles([]);
+    }
 
     try {
       const res = await fetch("/api/admin/import-drive", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: driveUrl.trim() }),
+        body: JSON.stringify({ url: targetUrl }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -102,8 +114,18 @@ export function MediaPicker({
           data.error || "Gagal mengambil gambar dari Google Drive."
         );
       }
+
+      if (data.type === "folder" && Array.isArray(data.files)) {
+        setFolderFiles(data.files);
+        setSuccess(
+          `Ditemukan ${data.files.length} file di folder Google Drive. Klik salah satu foto di bawah untuk menggunakannya.`
+        );
+        return;
+      }
+
       onChange(data.media);
       setDriveUrl("");
+      setFolderFiles([]);
       setSuccess("Foto berhasil diimpor dari Google Drive.");
     } catch (err) {
       setError(
@@ -113,6 +135,7 @@ export function MediaPicker({
       );
     } finally {
       setLoading(false);
+      setImportingFileId(null);
     }
   };
 
@@ -236,19 +259,19 @@ export function MediaPicker({
           </button>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
               type="url"
               value={driveUrl}
               onChange={(e) => setDriveUrl(e.target.value)}
-              placeholder="https://drive.google.com/file/d/FILE_ID/view?usp=sharing"
+              placeholder="Tempel link file atau folder Google Drive..."
               disabled={loading}
               className="flex-1 rounded-lg border border-[#292929] bg-[#111111] px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#929292]/60 focus:border-[#F28E21] focus:outline-none"
             />
             <button
               type="button"
-              onClick={handleDriveImport}
+              onClick={() => handleDriveImport()}
               disabled={loading}
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F28E21] px-4 py-2 text-sm font-semibold text-[#111111] transition-colors hover:bg-[#ff9c33] disabled:opacity-60"
             >
@@ -263,13 +286,87 @@ export function MediaPicker({
             </button>
           </div>
           <p className="text-[11px] leading-relaxed text-[#929292]">
-            Pastikan izin berbagi file Google Drive diatur ke{" "}
+            Mendukung link{" "}
+            <strong className="font-medium text-[#F5F5F5]">file foto</strong>{" "}
+            maupun{" "}
+            <strong className="font-medium text-[#F5F5F5]">folder foto</strong>{" "}
+            Google Drive. Pastikan izin berbagi diatur ke{" "}
             <strong className="font-medium text-[#F5F5F5]">
               &ldquo;Siapa saja yang memiliki link&rdquo; (Anyone with the link)
             </strong>
-            . Sistem akan mengunduh salinan gambar secara aman ke storage
-            website.
+            .
           </p>
+
+          {/* Folder Image Picker Grid */}
+          {folderFiles.length > 0 && (
+            <div className="space-y-2.5 rounded-xl border border-[#292929] bg-[#111111] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#929292]">
+                <span>Ditemukan {folderFiles.length} foto di folder:</span>
+                <div className="flex items-center gap-2">
+                  {onSelectAllFolder && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allItems: MediaItem[] = folderFiles.map((f) => ({
+                          url: `https://lh3.googleusercontent.com/d/${f.id}=w1600`,
+                          sourceType: "google-drive",
+                          sourceUrl: f.fileUrl,
+                          alt: f.name,
+                        }));
+                        onSelectAllFolder(allItems);
+                        setFolderFiles([]);
+                        setDriveUrl("");
+                        setSuccess(
+                          `Seluruh ${allItems.length} foto dari folder Google Drive berhasil ditambahkan ke album ini!`
+                        );
+                      }}
+                      className="rounded-lg bg-[#F28E21] px-2.5 py-1 text-[11px] font-semibold text-[#111111] transition-colors hover:bg-[#ff9c33]"
+                    >
+                      Gunakan Semua ({folderFiles.length} Foto)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setFolderFiles([])}
+                    className="text-[#929292] hover:text-[#F5F5F5]"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+              <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+                {folderFiles.map((file) => {
+                  const isImporting = importingFileId === file.id;
+                  return (
+                    <button
+                      key={file.id}
+                      type="button"
+                      disabled={Boolean(importingFileId)}
+                      onClick={() => handleDriveImport(file.fileUrl, file.id)}
+                      className="group relative overflow-hidden rounded-lg border border-[#292929] bg-[#191919] text-left transition-colors hover:border-[#F28E21] disabled:opacity-60"
+                    >
+                      <img
+                        src={file.previewUrl}
+                        alt={file.name}
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                      <p className="truncate px-1.5 py-1 text-[10px] text-[#B8B5AE]">
+                        {file.name}
+                      </p>
+                      {isImporting && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/65">
+                          <Loader2
+                            size={18}
+                            className="animate-spin text-[#F28E21]"
+                          />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

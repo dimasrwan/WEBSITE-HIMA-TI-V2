@@ -46,6 +46,11 @@ export async function POST(req: NextRequest) {
     const publishStatus: PublishStatus =
       body.publishStatus === "draft" ? "draft" : "published";
     const photo = parseMediaItem(body.photo);
+    const photos: MediaItem[] = Array.isArray(body.photos)
+      ? body.photos
+          .map(parseMediaItem)
+          .filter((item: MediaItem | null): item is MediaItem => item !== null)
+      : [];
 
     if (!title) {
       return NextResponse.json(
@@ -72,7 +77,8 @@ export async function POST(req: NextRequest) {
       caption,
       eventDate,
       category,
-      photo,
+      photo: photo || photos[0] || null,
+      ...(photos.length > 0 ? { photos } : {}),
       sortOrder: nextOrder,
       publishStatus,
       createdAt: now,

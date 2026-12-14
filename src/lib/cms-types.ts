@@ -34,6 +34,7 @@ export interface CmsMoment {
   eventDate: string; // YYYY-MM-DD
   category: string;
   photo: MediaItem | null;
+  photos?: MediaItem[];
   sortOrder: number;
   publishStatus: PublishStatus;
   createdAt: string;
