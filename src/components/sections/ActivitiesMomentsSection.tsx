@@ -2,11 +2,16 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { EditorialPlaceholder } from "@/components/ui/EditorialPlaceholder";
 import { ParallaxLayer } from "@/components/motion/ParallaxLayer";
-import { ACTIVITIES } from "@/data/activities";
+import { getPublishedActivities } from "@/lib/cms-db";
 
-export function ActivitiesMomentsSection() {
-  const [featured, second, third] = ACTIVITIES;
-  const compactItems = [second, third].filter(Boolean);
+export async function ActivitiesMomentsSection() {
+  const activities = await getPublishedActivities();
+  const featured = activities.find((a) => a.featured) || activities[0];
+  const compactItems = activities
+    .filter((a) => a.slug !== featured?.slug)
+    .slice(0, 2);
+
+  if (!featured) return null;
 
   return (
     <section className="bg-[#0E0E0E] py-20 text-[#F2F0EB] md:py-32">
@@ -42,11 +47,19 @@ export function ActivitiesMomentsSection() {
         >
           <div className="overflow-hidden lg:col-span-7">
             <ParallaxLayer offset={20}>
-              <EditorialPlaceholder
-                label={featured.title}
-                sublabel="Dokumentasi resmi periode 2026/2027"
-                className="aspect-[16/9] w-full transition-transform duration-700 ease-out group-hover:scale-[1.025]"
-              />
+              {featured.thumbnail?.url ? (
+                <img
+                  src={featured.thumbnail.url}
+                  alt={featured.title}
+                  className="aspect-[16/9] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+                />
+              ) : (
+                <EditorialPlaceholder
+                  label={featured.title}
+                  sublabel="Dokumentasi resmi periode 2026/2027"
+                  className="aspect-[16/9] w-full transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+                />
+              )}
             </ParallaxLayer>
           </div>
           <div className="space-y-3 lg:col-span-5 lg:space-y-4 lg:pl-4">
@@ -75,10 +88,18 @@ export function ActivitiesMomentsSection() {
             >
               {/* Left Thumbnail */}
               <div className="w-24 shrink-0 overflow-hidden sm:w-32 md:w-36">
-                <EditorialPlaceholder
-                  label={item.category}
-                  className="aspect-[4/3] w-full transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                />
+                {item.thumbnail?.url ? (
+                  <img
+                    src={item.thumbnail.url}
+                    alt={item.title}
+                    className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                  />
+                ) : (
+                  <EditorialPlaceholder
+                    label={item.category}
+                    className="aspect-[4/3] w-full transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                  />
+                )}
               </div>
 
               {/* Right Category & Title */}

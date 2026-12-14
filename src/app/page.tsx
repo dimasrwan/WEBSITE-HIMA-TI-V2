@@ -5,6 +5,8 @@ import { DivisionsSection } from "@/components/sections/DivisionsSection";
 import { ActivitiesMomentsSection } from "@/components/sections/ActivitiesMomentsSection";
 import { JoinSection } from "@/components/sections/JoinSection";
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   return (
     <>
