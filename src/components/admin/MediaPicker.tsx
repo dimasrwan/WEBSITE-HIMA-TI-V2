@@ -6,7 +6,7 @@ import type { MediaItem } from "@/lib/cms-types";
 
 interface MediaPickerProps {
   label: string;
-  folder: "activities" | "moments";
+  folder: "activities" | "moments" | "members";
   value: MediaItem | null;
   onChange: (media: MediaItem | null) => void;
   helperText?: string;

@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   CalendarDays,
   Images,
+  Users,
   LogOut,
   Menu,
   X,
@@ -18,6 +19,7 @@ const ADMIN_NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/activities", label: "Kelola Kegiatan", icon: CalendarDays },
   { href: "/admin/moments", label: "Arsip Momen", icon: Images },
+  { href: "/admin/members", label: "Foto Pengurus", icon: Users },
 ];
 
 export function AdminShell({

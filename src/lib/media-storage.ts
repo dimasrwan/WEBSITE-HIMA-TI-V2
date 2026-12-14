@@ -47,7 +47,7 @@ export function detectImageMimeFromBytes(buf: Buffer): string | null {
 
 export async function saveImageBuffer(
   buf: Buffer,
-  folder: "activities" | "moments" | "drive",
+  folder: "activities" | "moments" | "members" | "drive",
   sourceType: "upload" | "google-drive",
   sourceUrl?: string
 ): Promise<MediaItem> {

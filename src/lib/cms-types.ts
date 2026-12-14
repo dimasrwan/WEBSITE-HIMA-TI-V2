@@ -43,4 +43,5 @@ export interface CmsMoment {
 export interface CmsDatabase {
   activities: CmsActivity[];
   moments: CmsMoment[];
+  memberPhotos?: Record<string, MediaItem>;
 }

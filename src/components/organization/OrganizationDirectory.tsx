@@ -13,6 +13,7 @@ import {
 import { ORGANIZATION } from "@/data/organization";
 import { EditorialPlaceholder } from "@/components/ui/EditorialPlaceholder";
 import { ParallaxLayer } from "@/components/motion/ParallaxLayer";
+import type { MediaItem } from "@/lib/cms-types";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,8 +29,10 @@ function getInitials(name: string) {
 
 export function OrganizationDirectory({
   initialDivision = "all",
+  memberPhotos = {},
 }: {
   initialDivision?: string;
+  memberPhotos?: Record<string, MediaItem>;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const membersCountRef = useRef<HTMLSpanElement>(null);
@@ -195,13 +198,21 @@ export function OrganizationDirectory({
               >
                 <div className="overflow-hidden rounded-lg sm:rounded-none">
                   <ParallaxLayer offset={idx % 2 === 1 ? -18 : 18}>
-                    <EditorialPlaceholder
-                      variant="portrait"
-                      tone="light"
-                      label={member.name}
-                      initials={getInitials(member.name)}
-                      className="aspect-[4/5] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] sm:aspect-[3/4]"
-                    />
+                    {memberPhotos[member.name]?.url ? (
+                      <img
+                        src={memberPhotos[member.name].url}
+                        alt={member.name}
+                        className="aspect-[4/5] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] sm:aspect-[3/4]"
+                      />
+                    ) : (
+                      <EditorialPlaceholder
+                        variant="portrait"
+                        tone="light"
+                        label={member.name}
+                        initials={getInitials(member.name)}
+                        className="aspect-[4/5] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] sm:aspect-[3/4]"
+                      />
+                    )}
                   </ParallaxLayer>
                 </div>
                 <div className="min-w-0 text-center sm:text-left">

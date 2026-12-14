@@ -11,7 +11,11 @@ export async function POST(req: NextRequest) {
     const file = formData.get("file");
     const folderRaw = formData.get("folder");
     const folder =
-      folderRaw === "moments" ? "moments" : ("activities" as const);
+      folderRaw === "moments"
+        ? "moments"
+        : folderRaw === "members"
+          ? "members"
+          : ("activities" as const);
 
     if (!(file instanceof File)) {
       return NextResponse.json(

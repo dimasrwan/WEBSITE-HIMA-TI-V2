@@ -94,6 +94,11 @@ export function isMediaUrlInUse(db: CmsDatabase, url: string): boolean {
   for (const m of db.moments) {
     if (m.photo?.url === url) return true;
   }
+  if (db.memberPhotos) {
+    for (const photo of Object.values(db.memberPhotos)) {
+      if (photo?.url === url) return true;
+    }
+  }
   return false;
 }
 
@@ -130,4 +135,9 @@ export async function getPublishedMoments(): Promise<CmsMoment[]> {
   return db.moments
     .filter((m) => m.publishStatus === "published")
     .sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function getMemberPhotos(): Promise<Record<string, import("@/lib/cms-types").MediaItem>> {
+  const db = await readCmsDb();
+  return db.memberPhotos || {};
 }
